@@ -14,6 +14,14 @@ js/main.js            Renders cards, theme toggle, contact form handling
 data/skills.js         <-- edit this to add/remove Claude skills
 data/favorites.js       <-- edit this to add/remove items on "Other stuff"
 downloads/              .skill package files linked from skill cards
+
+whodunnit.html          Whodunnit page: the Mystery Room games
+js/whodunnit.js          Game engine
+css/whodunnit.css        Game styling (always dark, separate from style.css)
+data/whodunnit.js        The eight cases, base64-encoded JSON
+api/whodunnit.py         Play log: a Vercel function backed by Redis
+scripts/whodunnit_stats.py  Prints the play stats, run locally
+scripts/whodunnit_local.py  Runs the site locally with a test play log
 ```
 
 ## Adding a new skill
@@ -32,6 +40,33 @@ then edit the fields:
 
 Same idea in `data/favorites.js` — copy an object in the `FAVORITES` array
 and edit `title`, `category`, `note`, and optionally `url`.
+
+## Whodunnit play log
+
+Each game sends an anonymous snapshot to `/api/whodunnit` when it starts, on
+every hint and solved lock, when it ends, and once a minute in between. A game
+that goes quiet for 10 minutes without ending counts as "left partway". Team
+names, players, notes and photos stay in the player's browser.
+
+The log can't be read from the website. To set it up:
+
+1. In Vercel: Storage → Create Database → **Upstash for Redis**, connected to
+   this project (Production only, so previews don't add test games). Redeploy.
+   Until then the games still work; nothing is recorded.
+2. Save the database's `KV_REST_API_URL` and `KV_REST_API_READ_ONLY_TOKEN` lines
+   in a file called `.env.local` in this folder. Git ignores it. Never commit it.
+
+Then, from this folder:
+
+```bash
+python3 scripts/whodunnit_stats.py
+```
+
+Options: `--days 7`, `--case rangmahal`, `--csv games.csv`.
+
+To try the games and the log without touching the live site, run
+`python3 scripts/whodunnit_local.py`, play at http://localhost:8791/whodunnit,
+and read the test games with `python3 scripts/whodunnit_stats.py --local`.
 
 ## Getting in touch
 
@@ -67,7 +102,8 @@ Then open http://localhost:8080.
 
 The repo at `github.com/djdutia/cool-stuff` is connected to the Vercel project
 `hr-ai-skills-hub`, so **every push to `main` deploys automatically**. There is
-no build step — Vercel serves the pages as static files.
+no build step — Vercel serves the pages as static files, plus the one Python
+function in `api/`.
 
 To add a skill: drop the `.skill` package in `downloads/`, add its entry to
 `data/skills.js`, commit, and push. That's the whole release process.

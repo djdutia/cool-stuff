@@ -255,6 +255,12 @@ a { color: inherit; }
   .icon-btn { width: 2rem; height: 2rem; }
 }
 
+/* Four links and the wordmark don't fit on one line on a phone. */
+@media (max-width: 30rem) {
+  .nav__inner { flex-wrap: wrap; gap: 0; padding-block: 0.625rem 0.25rem; }
+  .nav__right { width: 100%; justify-content: space-between; }
+}
+
 /* ---------- Buttons & links ---------- */
 .btn {
   display: inline-flex;
