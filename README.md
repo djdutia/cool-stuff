@@ -83,6 +83,46 @@ If a form is ever wanted again, note that a Vercel serverless proxy is *not*
 a workaround: FormSubmit sits behind Cloudflare, which blocks requests from
 Vercel's serverless IPs.
 
+## Pakka Investor (investing course)
+
+`invest.html` is a game-based investing course for people over 50. It is
+plain HTML, CSS and JavaScript with no build step. It is served at `/invest`, is
+**not linked from any page of the site**, and asks search engines not to list it
+(a `robots` tag in the page and an `X-Robots-Tag` header in `vercel.json`). Remove
+both when it is ready for the public.
+
+- `data/investor/course-1.js` to `course-4.js`: the 12 levels. Edit text here.
+- `data/investor/words.js`: the glossary and the sources page.
+- `data/investor/gu-1.js`: Level 1 in Gujarati, in the same order as the English.
+  Change a number or an answer in both files. `gu-ui.js` has the Gujarati menus,
+  buttons and game messages. Levels 2 to 12 are in English only for now.
+- `js/investor/`: `games.js`, `sims.js` and `markets.js` hold the game engines,
+  `app.js` the pages and practice sets, `core.js` the shared helpers.
+- `data/investor/market.js` and `candles.js`: generated price, fund and company
+  data. Do not edit by hand.
+
+Progress is kept in the visitor's own browser (`localStorage`, `pakka-v1`).
+Learners can also save it with their name and email and resume on any device:
+
+- `js/investor/save.js` has the screens and the syncing, `api/investor.py` the
+  service. It uses the same Upstash database as the Whodunnit play log, so it
+  needs no extra setup in Vercel.
+- The name and email are turned into a code and never stored, so you cannot look
+  up who is learning. Progress is dropped after two years without a visit.
+- There is no password: anyone who knows both can open that progress. Keep
+  anything personal out of it. The learner's Money Plan is never sent.
+
+To try it without touching the live site, run `python3 scripts/investor_local.py`
+and open http://localhost:8799. Add `--wifi` to open it on phones on the same
+Wi-Fi. Only the course files are served.
+
+To refresh the data, change the cut-off date in `scripts/investor_data.py` and
+run `python3 scripts/investor_data.py`. SEBI requires educators to use prices
+at least 30 days old, and the script checks this. Some lessons quote figures
+from the data (2013 to August 2026 results, company results to FY26), so re-read
+those after a refresh. Tax rates are for tax year 2026-27 and small savings
+rates for October to December 2026: review both each April.
+
 ## Dark / light mode
 
 Follows system preference by default. The toggle in the nav overrides it and
