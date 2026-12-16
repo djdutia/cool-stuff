@@ -21,7 +21,7 @@ G.flags=(el,c,done)=>{const ms=c.m;let i=0,got=0,tot=0,extra=0;
 /* Guess the number, then see the truth */
 G.slide=(el,c,done)=>{const q=c.i;let i=0,sum=0;
   const go=()=>{if(i>=q.length)return done({score:Math.round(sum/q.length),msg:tr('Being surprised is the point. Surprises are what we remember.')});
-    const {q:t,min,max,step,ans,u,why}=q[i],mid=Math.round((min+(max-min)*.5)/step)*step;
+    const {q:t,min,max,step,ans,u,why}=q[i],half=Math.abs((ans-min)/(max-min)-.5)<.15?.2:.5,mid=+(Math.round((min+(max-min)*half)/step)*step).toFixed(2); /* never start on the answer */
     el.innerHTML=head(i,q.length)+`<h3>${t}</h3><div class="pick">${P.unit(mid,u)}</div><input type="range" min="${min}" max="${max}" step="${step}" value="${mid}" aria-label="${tr('Your guess')}">`;
     const r=$('input',el);r.oninput=()=>$('.pick',el).textContent=P.unit(+r.value,u);
     const b=document.createElement('button');b.className='pri';b.textContent=tr('This is my guess');el.append(b);
@@ -54,19 +54,24 @@ G.story=(el,c,done)=>{const m=Object.assign({},c.m);let i=0,good=0;const show=()
 
 /* Impulse Bazaar: buy, wait or walk past. [item, price, kind: need|want|trap, after 30 days] */
 G.shop=(el,c,done)=>{const q=shuf(c.i);let i=0,ok=0,spent=0,saved=0;const Y=15,f=Math.pow(1.1,Y);
-  const go=()=>{if(i>=q.length)return done({score:score(ok,q.length),msg:`You spent ${P.rs(spent)} and kept ${P.rs(saved)}. If that ${P.rs(saved)} earned 10% a year (an assumption), it would be about ${P.big(saved*f)} in ${Y} years.`});
+  const go=()=>{if(i>=q.length)return done({score:score(ok,q.length),msg:saved<1?`You spent ${P.rs(spent)} and kept nothing. Next time, try “Wait 30 days” on the wants.`:`You spent ${P.rs(spent)} and kept ${P.rs(saved)}. If that ${P.rs(saved)} earned 10% a year (an assumption), it would be about ${P.big(saved*f)} in ${Y} years.`});
     const [t,p,k,why]=q[i];el.innerHTML=head(i,q.length)+`<div class="meters"><span>Spent<b>${P.rs(spent)}</b></span><span>Kept<b class="up">${P.rs(saved)}</b></span></div><div class="item pop">${t}<br>${P.rs(p)}</div>`;
     const o=['Buy it now','Wait 30 days','Walk past'],right={need:0,want:1,trap:2}[k];
-    ask(el,o,right,(j,r)=>{i++;const fine=r||(k==='want'&&j===2)||(k==='trap'&&j===1);if(fine)ok++;if(j===0||(j===1&&k==='need'))spent+=p;else saved+=p;say(el,fine?'good':'bad',fine?'Well judged.':k==='need'?'This was a real need.':'The bazaar won this one.',why,go)},'c')};go()};
+    ask(el,o,right,(j,r)=>{i++;const fine=r||(k==='want'&&j===2)||(k==='trap'&&j===1);if(fine){ok++;P.alsoFine(el)}if(j===0||(j===1&&k==='need'))spent+=p;else saved+=p;say(el,fine?'good':'bad',fine?'Well judged.':k==='need'?'This was a real need.':'The bazaar won this one.',why,go)},'c')};go()};
 
-/* Bulk or small pack? Invented household sums, worked out in front of you */
-const PACKS=[['Rice','kg',[5,62],[25,54],[4,8],9],['Cooking oil','litre',[1,158],[15,139],[2,4],9],['Atta','kg',[5,46],[25,40],[5,10],2],['Washing powder','kg',[1,120],[6,92],[1,2],24],['Curd','kg',[.4,95],[5,70],[2,4],.25],['Turmeric','kg',[.2,310],[2,230],[.1,.2],10],['Almonds','kg',[.25,920],[3,790],[.2,.4],5],['Biscuits','pack',[2,30],[24,25],[4,8],4],['Toilet cleaner','litre',[1,190],[5,150],[1,2],24],['Tomatoes','kg',[1,40],[10,26],[3,5],.3],['Tea','kg',[.5,480],[5,420],[.5,.8],12],['Bread','loaf',[1,45],[6,38],[6,10],.15]];
-G.bulk=(el,c,done)=>{const n=c.n||6,q=shuf(PACKS).slice(0,n);let i=0,ok=0;
-  const go=()=>{if(i>=n)return done({score:score(ok,n),msg:`${ok} of ${n} trips done wisely. The cheap price per kilo only counts if you use it all.`});
-    const [t,u,[sq,sp],[bq,bp],[a,b],life]=q[i],use=+(a+Math.random()*(b-a)).toFixed(1)||a,eat=Math.min(bq,use*life),real=bq*bp/eat,big=real<sp*.97;
-    const L=life<1?Math.round(life*30)+' days':life+' months';
-    el.innerHTML=head(i,n)+`<div class="item">${t}</div><div class="grid2"><p><b>Small pack</b><br>${sq} ${u} at ${P.rs(sp)} a ${u}<br>You pay ${P.rs(sq*sp)}</p><p><b>Bulk pack</b><br>${bq} ${u} at ${P.rs(bp)} a ${u}<br>You pay ${P.rs(bq*bp)}</p></div><p class="eg">Your home uses about ${use} ${u} a month. It stays good for ${L}.</p>`;
-    ask(el,['Buy small','Buy in bulk'],big?1:0,(_,r)=>{if(r)ok++;i++;say(el,r?'good':'bad',big?'Bulk wins here.':'Small wins here.',eat<bq?`In ${L} you can use only about ${eat.toFixed(1)} of the ${bq} ${u}. You paid ${P.rs(bq*bp)} for that, so each ${u} really cost ${P.rs(real)}, not ${P.rs(bp)}.`:`You will finish it in time, so you save ${P.rs((sp-bp)*bq)} on ${bq} ${u}. Keep it dry, and do not start using more because there is more.`,go)},'c')};go()};
+/* Bulk or small pack? Invented household sums, worked out in front of you.
+   [item, unit, small [size, price each], bulk [size, price each], monthly use [from, to], months it stays good] */
+const PACKS=[['Rice','kg',[5,62],[25,54],[4,8],9],['Cooking oil','litre',[1,158],[15,139],[2,4],9],['Atta','kg',[5,46],[25,40],[5,10],2],['Washing powder','kg',[1,120],[6,92],[1,2],24],['Curd','kg',[.4,95],[5,70],[2,4],7/30],['Turmeric','kg',[.2,310],[2,230],[.1,.2],10],['Almonds','kg',[.25,920],[3,790],[.2,.4],5],['Biscuits','pack',[2,30],[24,25],[4,8],4],['Toilet cleaner','litre',[1,190],[5,150],[1,2],24],['Tomatoes','kg',[1,40],[10,26],[3,5],.3],['Tea','kg',[.5,480],[5,420],[.5,.8],12],['Bread','loaf',[1,45],[6,38],[6,10],.2]];
+const near=(x,s)=>+(Math.round(x/s)*s).toFixed(2);
+/* Every sum uses the rounded numbers on the screen. A trip is drawn again if it would be too close to call. */
+P.trip=([t,u,[sq,sp],[bq,bp],[a,b],life])=>{const whole=u==='pack'||u==='loaf';let use,eat,real;
+  do{use=near(a+Math.random()*(b-a),whole?1:b<1?.05:.5);eat=Math.min(bq,use*life);if(eat<bq)eat=near(eat,whole?1:eat<1?.05:.5);real=bq*bp/eat}while(eat<bq&&(eat>.9*bq||Math.abs(real/sp-1)<.12));
+  return{t,u,sq,sp,bq,bp,life,use,eat,real,big:real<sp}};
+G.bulk=(el,c,done)=>{const n=c.n||6,q=shuf(PACKS).slice(0,n),Q=P.qty;let i=0,ok=0;
+  const go=()=>{if(i>=n)return done({score:score(ok,n),msg:`${ok} of ${n} trips done wisely. A low price only helps on what you really use.`});
+    const {t,u,sq,sp,bq,bp,life,use,eat,real,big}=P.trip(q[i]),L=life<1?Math.round(life*30)+' days':life+' months';
+    el.innerHTML=head(i,n)+`<div class="item">${t}</div><div class="grid2"><p><b>Small pack</b><br>${Q(sq,u)} at ${P.rs(sp)} a ${u}<br>You pay ${P.rs(sq*sp)}</p><p><b>Bulk pack</b><br>${Q(bq,u)} at ${P.rs(bp)} a ${u}<br>You pay ${P.rs(bq*bp)}</p></div><p class="eg">Your home uses about ${Q(use,u)} a month. It stays good for ${L}.</p>`;
+    ask(el,['Buy small','Buy in bulk'],big?1:0,(_,r)=>{if(r)ok++;i++;say(el,r?'good':'bad',big?'Bulk wins here.':'Small wins here.',eat<bq?`In ${L} you will use only about ${Q(eat,u)} of the ${Q(bq,u)}. The rest goes bad. You paid ${P.rs(bq*bp)}, so each ${u} you use really costs about ${P.rs(real)}, not ${P.rs(bp)}. In the small pack it costs ${P.rs(sp)}.`:`You will finish all ${Q(bq,u)} before it goes bad. Each ${u} costs ${P.rs(bp)} instead of ${P.rs(sp)}, so you save ${P.rs((sp-bp)*bq)} in all. Store it well, and do not start using more because there is more.`,go)},'c')};go()};
 
 /* Ordinary questions. [question, [options], right index, why] */
 G.quiz=(el,c,done)=>{const q=c.i;let i=0,ok=0;

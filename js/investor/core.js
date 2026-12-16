@@ -14,9 +14,14 @@ P.rnd=n=>Math.floor(Math.random()*n);P.pick=a=>a[P.rnd(a.length)];
 P.shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=P.rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 P.clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ₹ in Indian style: 1,25,000; lakh and crore for big sums */
-P.rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
-P.big=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e7)return s+'₹'+(+(a/1e7).toFixed(2)).toLocaleString('en-IN')+tr(' crore');if(a>=1e5)return s+'₹'+ +(a/1e5).toFixed(a>=1e6?1:2)+tr(' lakh');return P.rs(n)};
-P.pc=(n,d=1)=>(n<0?'−':'')+Math.abs(n).toFixed(d).replace(/\.0$/,'')+'%';
+P.rs=n=>(Math.round(n)<0?'−':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+P.big=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=9.995e6)return s+'₹'+(+(a/1e7).toFixed(2)).toLocaleString('en-IN')+tr(' crore');if(a>=1e5)return s+'₹'+ +(a/1e5).toFixed(a>=1e6?1:2)+tr(' lakh');return P.rs(n)};
+P.pc=(n,d=1)=>{const t=+Math.abs(n).toFixed(d);return(n<0&&t?'−':'')+t+'%'};
+/* a number with its thing: 1 pack, 2 packs, 250 g */
+const MANY={pack:'packs',loaf:'loaves',litre:'litres',share:'shares',year:'years',trade:'trades'};
+P.qty=(n,u)=>u==='kg'&&n<1?Math.round(n*1000)+' g':(+n.toFixed(2)).toLocaleString('en-IN')+' '+(n===1?u:MANY[u]||u);
+/* the player’s answer was not the best one but is still sensible: do not paint it red */
+P.alsoFine=el=>P.$$('.wrong',el).forEach(b=>b.classList.remove('wrong'));
 P.unit=(n,u)=>u==='rs'?P.rs(n):u==='big'?P.big(n):u==='%'?P.pc(n):n.toLocaleString('en-IN')+(u?' '+u:'');
 /* yearly return of a list of cash flows, one per year (money out is negative) */
 P.irr=f=>{let a=-.9,b=1;const v=r=>f.reduce((s,x,i)=>s+x/Math.pow(1+r,i),0);for(let i=0;i<80;i++){const m=(a+b)/2;v(m)>0?a=m:b=m}return (a+b)/2*100};
