@@ -10,13 +10,13 @@ G.sort=(el,c,done)=>{const q=shuf(c.i).slice(0,c.n||12);let i=0,ok=0,st=0;
 
 /* Red flag hunt: tap the suspicious phrases. part = plain text, or [text, isFlag, why] */
 G.flags=(el,c,done)=>{const ms=c.m;let i=0,got=0,tot=0,extra=0;
-  const go=()=>{if(i>=ms.length)return done({score:P.clamp(score(got-extra*.5,tot),0,100),msg:`You caught ${got} of ${tot} warning signs${extra?`, and suspected ${extra} harmless ${extra>1?'phrases':'phrase'}`:''}.`});
+  const go=()=>{if(i>=ms.length)return done({score:P.clamp(score(got-extra*.5,tot),0,100),msg:tr('You caught {0} of {1} warning signs',got,tot)+(extra?tr(extra>1?', and suspected {0} harmless phrases':', and suspected {0} harmless phrase',extra):'')+tr('.')});
     const m=ms[i],F=m.p.filter(x=>Array.isArray(x)&&x[1]).length;tot+=F;
-    el.innerHTML=head(i,ms.length)+`<p><b>${m.from}</b></p><div class="chat"></div><p class="dim small" style="margin-top:.6rem">${F?'Tap every phrase that worries you. Then press the button.':'Tap any phrase that worries you. There may be none.'}</p>`;
+    el.innerHTML=head(i,ms.length)+`<p><b>${m.from}</b></p><div class="chat"></div><p class="dim small" style="margin-top:.6rem">${tr(F?'Tap every phrase that worries you. Then press the button.':'Tap any phrase that worries you. There may be none.')}</p>`;
     const box=$('.chat',el);m.p.forEach(x=>{if(Array.isArray(x)){const b=document.createElement('button');b.className='ph';b.textContent=x[0];b.setAttribute('aria-pressed','false');b.onclick=()=>{const on=b.classList.toggle('on');b.setAttribute('aria-pressed',on)};b._x=x;box.append(b)}else box.append(document.createTextNode(x))});
-    const b=document.createElement('button');b.className='pri';b.textContent='I have checked it';el.append(b);
-    b.onclick=()=>{b.remove();let h=0,e=0,list='';$$('.ph',box).forEach(p=>{const on=p.classList.contains('on'),[t,f,w]=p._x;p.disabled=true;if(f){p.classList.add('hit');if(on)h++;list+=`<li><b>${t.trim()}</b>${on?'':' (missed)'}: ${w}</li>`}else if(on){e++;p.classList.add('fine');list+=`<li class="up"><b>${t.trim()}</b>: ${w||'this part is harmless.'}</li>`}});got+=h;extra+=e;i++;
-      say(el,h===F&&!e?'good':'info',F?`You caught ${h} of ${F}.`:e?'This message was genuine.':'Correct. This one is genuine.',`<ul>${list}</ul>${m.end||''}`,go)}};go()};
+    const b=document.createElement('button');b.className='pri';b.textContent=tr('I have checked it');el.append(b);
+    b.onclick=()=>{b.remove();let h=0,e=0,list='';$$('.ph',box).forEach(p=>{const on=p.classList.contains('on'),[t,f,w]=p._x;p.disabled=true;if(f){p.classList.add('hit');if(on)h++;list+=`<li><b>${t.trim()}</b>${on?'':tr(' (missed)')}: ${w}</li>`}else if(on){e++;p.classList.add('fine');list+=`<li class="up"><b>${t.trim()}</b>: ${w||tr('this part is harmless.')}</li>`}});got+=h;extra+=e;i++;
+      say(el,h===F&&!e?'good':'info',F?tr('You caught {0} of {1}.',h,F):tr(e?'This message was genuine.':'Correct. This one is genuine.'),`<ul>${list}</ul>${m.end||''}`,go)}};go()};
 
 /* Guess the number, then see the truth */
 G.slide=(el,c,done)=>{const q=c.i;let i=0,sum=0;
@@ -54,10 +54,10 @@ G.story=(el,c,done)=>{const m=Object.assign({},c.m);let i=0,good=0;const show=()
 
 /* Impulse Bazaar: buy, wait or walk past. [item, price, kind: need|want|trap, after 30 days] */
 G.shop=(el,c,done)=>{const q=shuf(c.i);let i=0,ok=0,spent=0,saved=0;const Y=15,f=Math.pow(1.1,Y);
-  const go=()=>{if(i>=q.length)return done({score:score(ok,q.length),msg:saved<1?`You spent ${P.rs(spent)} and kept nothing. Next time, try “Wait 30 days” on the wants.`:`You spent ${P.rs(spent)} and kept ${P.rs(saved)}. If that ${P.rs(saved)} earned 10% a year (an assumption), it would be about ${P.big(saved*f)} in ${Y} years.`});
-    const [t,p,k,why]=q[i];el.innerHTML=head(i,q.length)+`<div class="meters"><span>Spent<b>${P.rs(spent)}</b></span><span>Kept<b class="up">${P.rs(saved)}</b></span></div><div class="item pop">${t}<br>${P.rs(p)}</div>`;
-    const o=['Buy it now','Wait 30 days','Walk past'],right={need:0,want:1,trap:2}[k];
-    ask(el,o,right,(j,r)=>{i++;const fine=r||(k==='want'&&j===2)||(k==='trap'&&j===1);if(fine){ok++;P.alsoFine(el)}if(j===0||(j===1&&k==='need'))spent+=p;else saved+=p;say(el,fine?'good':'bad',fine?'Well judged.':k==='need'?'This was a real need.':'The bazaar won this one.',why,go)},'c')};go()};
+  const go=()=>{if(i>=q.length)return done({score:score(ok,q.length),msg:saved<1?tr('You spent {0} and kept nothing. Next time, try “Wait 30 days” on the wants.',P.rs(spent)):tr('You spent {0} and kept {1}. If that {1} earned 10% a year (an assumption), it would be about {2} in {3} years.',P.rs(spent),P.rs(saved),P.big(saved*f),Y)});
+    const [t,p,k,why]=q[i];el.innerHTML=head(i,q.length)+`<div class="meters"><span>${tr('Spent')}<b>${P.rs(spent)}</b></span><span>${tr('Kept')}<b class="up">${P.rs(saved)}</b></span></div><div class="item pop">${t}<br>${P.rs(p)}</div>`;
+    const o=['Buy it now','Wait 30 days','Walk past'].map(x=>tr(x)),right={need:0,want:1,trap:2}[k];
+    ask(el,o,right,(j,r)=>{i++;const fine=r||(k==='want'&&j===2)||(k==='trap'&&j===1);if(fine){ok++;P.alsoFine(el)}if(j===0||(j===1&&k==='need'))spent+=p;else saved+=p;say(el,fine?'good':'bad',tr(fine?'Well judged.':k==='need'?'This was a real need.':'The bazaar won this one.'),why,go)},'c')};go()};
 
 /* Bulk or small pack? Invented household sums, worked out in front of you.
    [item, unit, small [size, price each], bulk [size, price each], monthly use [from, to], months it stays good] */
@@ -68,10 +68,10 @@ P.trip=([t,u,[sq,sp],[bq,bp],[a,b],life])=>{const whole=u==='pack'||u==='loaf';l
   do{use=near(a+Math.random()*(b-a),whole?1:b<1?.05:.5);eat=Math.min(bq,use*life);if(eat<bq)eat=near(eat,whole?1:eat<1?.05:.5);real=bq*bp/eat}while(eat<bq&&(eat>.9*bq||Math.abs(real/sp-1)<.12));
   return{t,u,sq,sp,bq,bp,life,use,eat,real,big:real<sp}};
 G.bulk=(el,c,done)=>{const n=c.n||6,q=shuf(PACKS).slice(0,n),Q=P.qty;let i=0,ok=0;
-  const go=()=>{if(i>=n)return done({score:score(ok,n),msg:`${ok} of ${n} trips done wisely. A low price only helps on what you really use.`});
-    const {t,u,sq,sp,bq,bp,life,use,eat,real,big}=P.trip(q[i]),L=life<1?Math.round(life*30)+' days':life+' months';
-    el.innerHTML=head(i,n)+`<div class="item">${t}</div><div class="grid2"><p><b>Small pack</b><br>${Q(sq,u)} at ${P.rs(sp)} a ${u}<br>You pay ${P.rs(sq*sp)}</p><p><b>Bulk pack</b><br>${Q(bq,u)} at ${P.rs(bp)} a ${u}<br>You pay ${P.rs(bq*bp)}</p></div><p class="eg">Your home uses about ${Q(use,u)} a month. It stays good for ${L}.</p>`;
-    ask(el,['Buy small','Buy in bulk'],big?1:0,(_,r)=>{if(r)ok++;i++;say(el,r?'good':'bad',big?'Bulk wins here.':'Small wins here.',eat<bq?`In ${L} you will use only about ${Q(eat,u)} of the ${Q(bq,u)}. The rest goes bad. You paid ${P.rs(bq*bp)}, so each ${u} you use really costs about ${P.rs(real)}, not ${P.rs(bp)}. In the small pack it costs ${P.rs(sp)}.`:`You will finish all ${Q(bq,u)} before it goes bad. Each ${u} costs ${P.rs(bp)} instead of ${P.rs(sp)}, so you save ${P.rs((sp-bp)*bq)} in all. Store it well, and do not start using more because there is more.`,go)},'c')};go()};
+  const go=()=>{if(i>=n)return done({score:score(ok,n),msg:tr('{0} of {1} trips done wisely. A low price only helps on what you really use.',ok,n)});
+    const {t,u,sq,sp,bq,bp,life,use,eat,real,big}=P.trip(q[i]),L=life<1?tr('{0} days',Math.round(life*30)):tr('{0} months',life),U=tr(u);
+    el.innerHTML=head(i,n)+`<div class="item">${tr(t)}</div><div class="grid2"><p><b>${tr('Small pack')}</b><br>${tr('{0} at {1} a {2}',Q(sq,u),P.rs(sp),U)}<br>${tr('You pay {0}',P.rs(sq*sp))}</p><p><b>${tr('Bulk pack')}</b><br>${tr('{0} at {1} a {2}',Q(bq,u),P.rs(bp),U)}<br>${tr('You pay {0}',P.rs(bq*bp))}</p></div><p class="eg">${tr('Your home uses about {0} a month. It stays good for {1}.',Q(use,u),L)}</p>`;
+    ask(el,[tr('Buy small'),tr('Buy in bulk')],big?1:0,(_,r)=>{if(r)ok++;i++;say(el,r?'good':'bad',tr(big?'Bulk wins here.':'Small wins here.'),eat<bq?tr('In {0} you will use only about {1} of the {2}. The rest goes bad. You paid {3}, so each {4} you use really costs about {5}, not {6}. In the small pack it costs {7}.',L,Q(eat,u),Q(bq,u),P.rs(bq*bp),U,P.rs(real),P.rs(bp),P.rs(sp)):tr('You will finish all {0} before it goes bad. Each {1} costs {2} instead of {3}, so you save {4} in all. Store it well, and do not start using more because there is more.',Q(bq,u),U,P.rs(bp),P.rs(sp),P.rs((sp-bp)*bq)),go)},'c')};go()};
 
 /* Ordinary questions. [question, [options], right index, why] */
 G.quiz=(el,c,done)=>{const q=c.i;let i=0,ok=0;

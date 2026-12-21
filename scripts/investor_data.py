@@ -69,12 +69,13 @@ market["year"] = {"sensex": yr(sensex), "small": yr(small), "gold": g}
 
 # ---- mutual fund NAVs, month-end, Direct and Regular from Jan 2013 ----
 FUNDS = {"uti": (120716, 100822), "sbi": (119598, 103504), "icici": (120586, 108466), "hdfcmid": (118989, 105758),
-         "nipponsml": (118778, 113177), "hdfcbond": (118987, 113070), "sbigold": (119788, 115676)}
+         "nipponsml": (118778, 113177), "hdfcbond": (118987, 113070), "sbigold": (119788, 115676),
+         "franklin": (118531, 100471), "dsp": (119250, 101635)}
 months = ["%d-%02d" % (y, m) for y in range(2013, 2027) for m in range(1, 13) if "2013-01" <= "%d-%02d" % (y, m) <= CUTOFF[:7]]
 market["months"] = months; market["fund"] = {}
 for k, (d, r) in FUNDS.items():
     nd, md = nav(d); nr, mr = nav(r)
-    market["fund"][k] = {"name": nd.split(" - ")[0].split("(")[0].strip().title().replace("Sbi", "SBI").replace("Uti", "UTI").replace("Icici", "ICICI").replace("Hdfc", "HDFC"),
+    market["fund"][k] = {"name": nd.split(" - ")[0].split("(")[0].strip().title().replace("Sbi", "SBI").replace("Uti", "UTI").replace("Icici", "ICICI").replace("Hdfc", "HDFC").replace("Dsp", "DSP"),
                          "d": [round(md[m], 3) for m in months], "r": [round(mr[m], 3) for m in months]}
     if k == "uti": market["year"]["nifty"] = yr(mr)   # a real index fund, dividends in, costs out
 

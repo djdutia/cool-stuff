@@ -1,5 +1,7 @@
 /* Pages: lessons, one session, practice room, words, sources. */
 (()=>{const tr=P.t,{S,save,$,$$,G}=P,app=$('#app'),all=P.LV.flatMap((l,i)=>l.s.map((s,j)=>Object.assign(s,{id:`${i+1}.${j+1}`,lv:i}))),by=Object.fromEntries(all.map(s=>[s.id,s]));P.all=all;
+/* levels that have a Gujarati version, counted from the first; the rest show in English with a note */
+const GULV=3;
 const NAME={sort:'Sort It',flags:'Red Flag Hunt',slide:'Guess the Number',match:'Word Match',rank:'In Order',story:'Life Story',shop:'Impulse Bazaar',bulk:'Bulk or Small?',quiz:'Quick Questions',time:'Time Machine',race:'Fund Race',tax:'Tax Counter',bag:'The Marble Bag',xray:'Policy X-ray',lab:'Money Lab',plan:'My Money Plan',dojo:'Chart Dojo',next:'What Next?',trader:'Paper Trader',book:'You Are the Exchange',index:'Index Builder',desk:'Company Detective'};
 /* rough minutes, at an unhurried pace: used for the times shown to learners */
 const MIN={sort:c=>.45*(Math.min(c.n||12,c.i.length)),flags:c=>2.5*c.m.length,slide:c=>1.2*c.i.length,match:c=>.45*(c.n||10),rank:c=>2*c.r.length,story:c=>1.2*c.s.length,shop:c=>.6*c.i.length,bulk:c=>1.3*(c.n||6),quiz:c=>c.i.length,time:()=>15,race:c=>3*(c.r||[1]).length,tax:c=>2.2*(c.n||5),bag:()=>8,xray:c=>c.own?15:3.5*(c.n||3),lab:c=>5+2*(c.ask||[]).length,plan:()=>45,dojo:c=>1.1*(c.n||10),next:c=>(c.n||10),trader:()=>18,book:c=>1.2*(c.n||6),index:c=>1.4*(c.n||5),desk:c=>2.4*(c.n||6)};
@@ -21,7 +23,7 @@ function home(){const dn=all.filter(isDone),nx=by[S.last]&&!isDone(by[S.last])?b
   <div class="next">${nx?`<h2>${nx.id}. ${nx.t}</h2><p>${nx.goal} ${tr('About {0} minutes.',P.mins(nx))}</p><a class="btn pri" href="#s/${nx.id}">${tr(S.last===nx.id?'Carry on':dn.length?'Next lesson':'Start the first lesson')}</a>`:`<h2>${tr('You have finished the course')}</h2><p>${tr('Keep your plan close, keep practising, and review twice a year.')}</p><a class="btn pri" href="#practice">${tr('Go to practice')}</a>`}</div>
   ${P.saveCard()}
   <div class="meter" role="img" aria-label="${tr('<b>{0}</b> of {1} lessons',dn.length,all.length).replace(/<[^>]+>/g,'')}"><i style="width:${dn.length/all.length*100}%"></i></div><div class="tally"><span>${tr('<b>{0}</b> of {1} lessons',dn.length,all.length)}</span><span>${tr(st===1?'<b>{0}</b> star':'<b>{0}</b> stars',st)}</span><span>${tr('About <b>{0}</b> hours of lessons and <b>{1}</b> of practice',Math.round(tot/60),Math.round(pTot/60))}</span></div>
-  ${P.LV.map((l,i)=>{const d=l.s.filter(isDone).length;return`<details class="lv" ${nx&&nx.lv===i?'open':''}><summary><h3>${i+1}. ${l.t}</h3><span class="num">${d} / ${l.s.length}</span><p class="dim">${l.d} ${tr('{0} with practice.',hrs(Math.round((l.s.reduce((n,s)=>n+P.mins(s),0)+PR.filter(p=>p.lv===i+1).reduce((n,p)=>n+pMin(p),0))/15)*15))}${P.gu()&&i?` <b>${tr('English for now.')}</b>`:''}</p></summary>${l.s.map(s=>`<a class="ses" href="#s/${s.id}"><span class="num">${s.id}</span><span class="t">${s.t}<small>${tr('{0} min',P.mins(s))}</small></span>${stars(isDone(s)||0)}</a>`).join('')}${PR.filter(p=>p.lv===i+1).map(pRow).join('')}</details>`}).join('')}`}
+  ${P.LV.map((l,i)=>{const d=l.s.filter(isDone).length;return`<details class="lv" ${nx&&nx.lv===i?'open':''}><summary><h3>${i+1}. ${l.t}</h3><span class="num">${d} / ${l.s.length}</span><p class="dim">${l.d} ${tr('{0} with practice.',hrs(Math.round((l.s.reduce((n,s)=>n+P.mins(s),0)+PR.filter(p=>p.lv===i+1).reduce((n,p)=>n+pMin(p),0))/15)*15))}${P.gu()&&i>=GULV?` <b>${tr('English for now.')}</b>`:''}</p></summary>${l.s.map(s=>`<a class="ses" href="#s/${s.id}"><span class="num">${s.id}</span><span class="t">${s.t}<small>${tr('{0} min',P.mins(s))}</small></span>${stars(isDone(s)||0)}</a>`).join('')}${PR.filter(p=>p.lv===i+1).map(pRow).join('')}</details>`}).join('')}`}
 
 function session(id,at){const s=by[id];if(!s)return home();S.last=id;const me=S.ses[id]=S.ses[id]||{};save();me.done=me.done||{};
   const st=[{k:'learn',n:tr('Learn')},...s.play.map((g,i)=>({k:'g'+i,n:g.t||tr(NAME[g.g]),g})),...(s.check?[{k:'check',n:tr('Check')}]:[]),{k:'end',n:tr('Take home')}];let cur=at!=null?at:st.findIndex(x=>!me.done[x.k]);if(cur<0)cur=0;
@@ -46,7 +48,7 @@ const PR=[
  {lv:1,t:'Time Machine',d:'Nineteen real years, your mix, your nerves.',goal:6,u:'rides',c:()=>({g:'time'})},
  {lv:1,t:'Word Match',d:'Ten words at a time from the whole course.',goal:100,u:'words',n:10,c:()=>({g:'match',n:10,pairs:'words'})},
  {lv:2,t:'Bulk or Small?',d:'Eight trips to the market.',goal:40,u:'trips',n:8,c:()=>({g:'bulk',n:8})},
- {lv:3,t:'Red Flag Hunt',d:'Messages and brochures from across the course.',goal:28,u:'messages',n:4,c:()=>({g:'flags',m:P.shuf(all.flatMap(s=>s.play.filter(g=>g.g==='flags').flatMap(g=>g.m))).slice(0,4)})},
+ {lv:3,t:'Red Flag Hunt',d:'Messages and brochures from across the course.',goal:28,u:'messages',n:4,c:()=>({g:'flags',m:P.shuf(all.filter(s=>!P.gu()||s.lv<GULV).flatMap(s=>s.play.filter(g=>g.g==='flags').flatMap(g=>g.m))).slice(0,4)})},
  {lv:4,t:'Policy X-ray',d:'Four new sales pitches. What do they really earn?',goal:20,u:'policies',n:4,c:()=>({g:'xray',n:4})},
  {lv:4,t:'X-ray a real policy',d:'Type in a policy from your own cupboard.',goal:2,u:'policies',c:()=>({g:'xray',own:1})},
  {lv:5,t:'Tax on gold and hybrids',d:'Five customers at the counter.',goal:15,u:'customers',n:5,c:()=>({g:'tax',n:5,only:'other'})},
@@ -74,7 +76,7 @@ function size(){document.documentElement.dataset.size=S.size;$$('.size button').
 $$('.size button').forEach(b=>b.onclick=()=>{S.size=+b.dataset.size;save();size()});size();
 /* language: text marked data-t in the page shell is swapped once; a change reloads the page */
 $$('[data-t]').forEach(e=>e.innerHTML=tr(e.innerHTML.trim()));const lg=$('#lang');lg.textContent=S.lang==='gu'?'English':'ગુજરાતી';lg.lang=S.lang==='gu'?'en':'gu';lg.onclick=()=>{S.lang=S.lang==='gu'?'en':'gu';save();location.reload()};
-const GUPRAC=['Time Machine','Word Match'];
-function route(){hush();const [p,a,b]=location.hash.slice(1).split('/');P.en=S.lang==='gu'&&(p==='s'?!!by[a]&&by[a].lv>0:p==='practice'&&!!PR[a]&&!GUPRAC.includes(PR[a].t));document.documentElement.lang=P.gu()?'gu':'en-IN';$$('.cover nav a').forEach(x=>x.getAttribute('href')==='#'+(p==='s'||!p?'home':p)?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+const GUPRAC=['Time Machine','Word Match','Bulk or Small?','Red Flag Hunt'];
+function route(){hush();const [p,a,b]=location.hash.slice(1).split('/');P.en=S.lang==='gu'&&(p==='s'?!!by[a]&&by[a].lv>=GULV:p==='practice'&&!!PR[a]&&!GUPRAC.includes(PR[a].t));document.documentElement.lang=P.gu()?'gu':'en-IN';$$('.cover nav a').forEach(x=>x.getAttribute('href')==='#'+(p==='s'||!p?'home':p)?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   p==='s'?session(a,b!=null?+b:null):p==='practice'?practice(a):p==='words'?wordsPage():p==='sources'?sources():p==='save'?P.savePage(app):home();scrollTo(0,0);app.focus({preventScroll:true})}
 addEventListener('hashchange',route);route();P.saveStart(()=>{if(!location.hash||location.hash==='#home')home()})})();

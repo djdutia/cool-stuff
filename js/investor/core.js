@@ -19,7 +19,7 @@ P.big=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=9.995e6)return s+'₹'+(+(a/1
 P.pc=(n,d=1)=>{const t=+Math.abs(n).toFixed(d);return(n<0&&t?'−':'')+t+'%'};
 /* a number with its thing: 1 pack, 2 packs, 250 g */
 const MANY={pack:'packs',loaf:'loaves',litre:'litres',share:'shares',year:'years',trade:'trades'};
-P.qty=(n,u)=>u==='kg'&&n<1?Math.round(n*1000)+' g':(+n.toFixed(2)).toLocaleString('en-IN')+' '+(n===1?u:MANY[u]||u);
+P.qty=(n,u)=>u==='kg'&&n<1?Math.round(n*1000)+' '+tr('g'):(+n.toFixed(2)).toLocaleString('en-IN')+' '+tr(n===1?u:MANY[u]||u);
 /* the player’s answer was not the best one but is still sensible: do not paint it red */
 P.alsoFine=el=>P.$$('.wrong',el).forEach(b=>b.classList.remove('wrong'));
 P.unit=(n,u)=>u==='rs'?P.rs(n):u==='big'?P.big(n):u==='%'?P.pc(n):n.toLocaleString('en-IN')+(u?' '+u:'');
