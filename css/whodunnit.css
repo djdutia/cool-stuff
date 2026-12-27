@@ -305,7 +305,8 @@ select{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 10px;bor
 .code{font:600 44px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--acc)}
 .in{list-style:none;margin:4px 0;padding:0;width:100%}
 .in li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;border-top:1px solid var(--line);padding:6px 0}
-.in .linkish{margin-left:auto;min-height:36px}
+.seatdo{margin-left:auto;display:flex;gap:4px 18px;flex-wrap:wrap}.in .linkish{min-height:44px}
+.passed{border-left:3px solid var(--acc);padding-left:12px}
 .empty-seat{color:var(--acc)}
 .side .qr svg{width:200px}.side .code{font-size:32px}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;width:100%}

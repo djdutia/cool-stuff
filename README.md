@@ -74,8 +74,9 @@ delete its field from `whodunnit:logbook` in Upstash's data browser.
 The Night Train, the Closed File and the Mother Dough live in
 `data/whodunnit-more.js`. The Night Train's private clues live only in
 `api/table.py`. Players scan a QR code on the big screen (drawn by `js/qr.js`),
-and that function gives each phone its own clues, one lock at a time. A table
-deletes itself after a day.
+and that function gives each phone its own clues, one lock at a time. If a player
+leaves, the big screen can pass their clues to the others. A table deletes itself
+after a day.
 
 To try the games and the log without touching the live site, run
 `python3 scripts/whodunnit_local.py`, play at http://localhost:8791/whodunnit,

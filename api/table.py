@@ -9,7 +9,8 @@ POST /api/table   {"action": ...}
     new   {host}                              -> {code}
     host  {code, host, stage, paused, over}   -> {started, players}
     start {code, host}                        -> {started, players}
-    drop  {code, host, seat}                  -> {started, players}
+    drop  {code, host, seat}                  -> {started, players}   seat waits for another phone
+    leave {code, host, seat}                  -> {started, players}   clues go to whoever is left
   a player's phone (knows its own secret "browser"):
     join  {code, browser, name}               -> what this phone may see
     look  {code, browser}                     -> the same, again
@@ -131,6 +132,18 @@ def host_action(action, body):
         redis("HSETNX", key, "shares", json.dumps(dict(zip(seated, SHARES[len(seated)]))))
     elif action == "drop":
         redis("HDEL", key, match(body.get("seat"), r"p[1-5]"))
+    elif action == "leave":
+        seat, shares = match(body.get("seat"), r"p[1-5]"), table["shares"]
+        if shares is None:
+            raise Refuse(409, "not started")
+        if seat in shares:  # asking twice changes nothing
+            staying = [s for s in shares if s != seat and s in table["seated"]]
+            if not staying:
+                raise Refuse(409, "nobody left")
+            for notebook in shares.pop(seat):
+                shares[min(staying, key=lambda s: len(shares[s]))].append(notebook)
+            redis("HSET", key, "shares", json.dumps(shares))
+            redis("HDEL", key, seat)
     elif action == "host":
         stage = body.get("stage")
         if isinstance(stage, bool) or not isinstance(stage, int) or not 1 <= stage <= STAGES:
@@ -192,7 +205,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             if action == "new":
                 result = new(body)
-            elif action in ("host", "start", "drop"):
+            elif action in ("host", "start", "drop", "leave"):
                 result = host_action(action, body)
             elif action in ("join", "look"):
                 result = player_action(action, body)

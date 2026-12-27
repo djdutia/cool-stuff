@@ -182,7 +182,7 @@ const HOWTO={
 function renderHome(){
   document.documentElement.style.setProperty('--acc','#d9483b');document.documentElement.style.setProperty('--sup','#2f6b4f');
   const resume=run&&!run.end?BY[run.game]:null;
-  app.innerHTML=`<div class="wrap hero"><h1>Mystery Room</h1><p>Mystery cases for a group, and none of them explain themselves. Choose how you want to play. <button class="linkish" id="tokit">What you need</button></p>
+  app.innerHTML=`<div class="wrap hero"><h1>Mystery Room</h1><p>Get your friends together, pick a case and work out who did it. <button class="linkish" id="tokit">What you need</button></p>
   ${resume?`<p class="cta"><button class="pri" id="resume">Back to ${esc(resume.short)}${isOpen(resume)?'':` (${fmt(left())} left)`}</button></p>`:''}
   </div>
   ${WAYS.map(w=>`<section class="wrap way"><h2>${w.name}</h2><p class="small">${w.blurb}</p>
@@ -448,6 +448,8 @@ async function tableCall(action,extra){
   if(!res.ok)throw new Error(body.error||'offline');
   return body;
 }
+/* 'The waiter', 'The student' -> 'The waiter and the student' */
+const listOf=a=>a.map((x,i)=>i?x.replace(/^The /,'the '):x).join(', ').replace(/, ([^,]*)$/,' and $1');
 let seated={started:false,players:[]}, tableUp=true, nextTable=null; // the table on a briefing page, before a game owns it
 const myTable=()=>view==='play'&&run&&run.table||nextTable;
 const joinUrl=code=>location.origin+location.pathname+'#join-'+code;
@@ -478,18 +480,29 @@ function drawTable(){
    :`<b>${begun?'Who has which clues':'Your game is ready. Scan to join'}</b>
    <div class="join"><div class="qr">${qrSvg(joinUrl(t.code),'QR code for players to join')}</div>
    <div><span class="small">Or go to ${esc(location.host+location.pathname.replace(/\.html$/,''))}, tap “Join a game” and type</span><div class="code">${t.code}</div></div></div>
-   ${list.length?`<ul class="in">${list.map(p=>`<li>${p.name?`<b>${esc(p.name)}</b>`:'<b class="empty-seat">Empty seat: scan to take it</b>'}${p.holds.length?`<span class="small">${p.holds.map(esc).join(' and ')}</span>`:''}${p.name?`<button class="linkish small" data-drop="${p.seat}">${begun?'Give this seat to another phone':'Remove'}</button>`:''}</li>`).join('')}</ul>`:'<span>Nobody has joined yet.</span>'}
+   ${list.length?`<ul class="in">${list.map(p=>`<li>${p.name?`<b>${esc(p.name)}</b>`:'<b class="empty-seat">Empty seat: scan to take it</b>'}${p.holds.length?`<span class="small">${esc(listOf(p.holds))}</span>`:''}<span class="seatdo">${p.name?`<button class="linkish small" data-drop="${p.seat}">${begun?'Changing phone':'Remove'}</button>`:''}${begun&&list.some(x=>x.name&&x!==p)?`<button class="linkish small" data-leave="${p.seat}">${p.name?'Left the game':'Share out these clues'}</button>`:''}</span></li>`).join('')}</ul>`:'<span>Nobody has joined yet.</span>'}
+   ${begun&&list.length===1?'<span class="small">Only one player is left, so that phone now has every clue.</span>':''}
    ${begun?'':`<span class="small">${list.length<2?'You need 2 to 5 players.':count(list.length,'player')+' in. Start when everyone is here: nobody new can join after that.'} More than five? Share a phone.</span>`}
    ${tableUp?'':'<span class="small warn">Connection lost. Trying again…</span>'}`;
   if(html===drawn&&el.firstChild)return; // leave a half-tapped button alone
   drawn=html;el.innerHTML=html;
   const rt=$('#retry');if(rt)rt.onclick=()=>{tableUp=true;openTable()};
   el.querySelectorAll('[data-drop]').forEach(b=>sure(b,'Sure? Tap again',async()=>{try{seated=await tableCall('drop',{code:t.code,host:t.host,seat:b.dataset.drop})}catch(e){toast('Could not do that just now. Try again.')}drawTable()}));
+  el.querySelectorAll('[data-leave]').forEach(b=>sure(b,'Pass on their clues? Tap again',()=>leaveTable(t,b.dataset.leave)));
+}
+/* Someone has gone home: whoever is left gets their clues. One at a time, so none are lost. */
+let leaving=false;
+async function leaveTable(t,seat){
+  if(leaving)return;leaving=true;
+  const had={};seated.players.forEach(p=>had[p.seat]=p.holds.length);
+  try{seated=await tableCall('leave',{code:t.code,host:t.host,seat});const to=seated.players.filter(p=>p.name&&p.holds.length>had[p.seat]).map(p=>p.name);if(to.length)toast('Those clues are now on '+listOf(to)+(to.length>1?"'s phones.":"'s phone."))}
+  catch(e){toast('Could not do that just now. Try again.')}
+  leaving=false;drawTable();
 }
 setInterval(()=>{if(!document.hidden&&$('#seats')&&myTable())tellTable()},3000);
 
 /* The phone side. */
-let phone=null, phoneTimer=null;
+let phone=null, phoneTimer=null, holding=null, passed=[]; // passed: clues that came from someone who left
 function renderJoin(){
   const g=GAMES.find(x=>x.type==='split'), code=(location.hash.match(/^#join-([A-Za-z0-9]{4})$/)||[])[1];
   document.documentElement.style.setProperty('--acc',g.accent);document.documentElement.style.setProperty('--sup',g.support);
@@ -501,8 +514,8 @@ function renderJoin(){
     return;
   }
   const me={code:code.toUpperCase(),browser:browserId()};
-  const WHY={unknown:'That code isn\'t in use. Check the big screen.',started:'This game has already started and every seat is taken. If you need to come back in, ask for your seat to be given up on the big screen, then try again.',full:'All five seats are taken. Share a phone with someone.',over:'That game is over.'};
-  const ask=msg=>{phone=null;
+  const WHY={unknown:'That code isn\'t in use. Check the big screen.',started:'This game has already started and every seat is taken. Changing phones? Tap “Changing phone” next to your name on the big screen, then try again.',full:'All five seats are taken. Share a phone with someone.',over:'That game is over.'};
+  const ask=msg=>{phone=null;holding=null;passed=[];
     page(`<h1>Join the game</h1><form id="jf"><label class="fld">Your name<input type="text" id="jn" maxlength="20" autocomplete="given-name" value="${esc(ls.get('mr-name')||'')}"></label><button class="pri">Join</button></form><div class="msg bad" id="msg">${esc(msg||'')}</div><p class="small">Code ${esc(me.code)}. Your name shows on the big screen, and is wiped within a day unless your team signs the logbook.</p><p><a href="#join">Use a different code</a></p>`);
     $('#jf').onsubmit=async e=>{e.preventDefault();const name=$('#jn').value.trim(),b=app.querySelector('.pri');if(!name){$('#msg').textContent='Type your name first.';return}
       ls.set('mr-name',name);b.disabled=true;
@@ -514,15 +527,16 @@ function renderJoin(){
     if(v.over){page(`<h1>That's the end</h1><p>Look at the big screen, ${esc(v.name)}.</p><p><a href="whodunnit.html">See all the cases</a></p>`);return}
     if(!v.started){page(`<h1>You're in, ${esc(v.name)}</h1><p>Keep this page open. Your clues appear here when the game starts on the big screen.</p>`);return}
     if(v.paused){page(top+'<p>The game is paused.</p>');return}
+    const mine=v.notebooks.map(b=>b.who),fresh=holding?mine.filter(w=>!holding.includes(w)):[];holding=mine;passed=passed.concat(fresh);
     const n=v.notebooks[0].notes.length,names=g.puzzles.map((p,i)=>'Lock '+(i+1)+': '+p.title).concat('Final question');
-    page(top+`<p class="small">Only you have these. Say them in your own words, and don't show your screen.</p>
+    page(top+`<p class="small">Only you have these. Say them in your own words, and don't show your screen.</p>${passed.length?`<p class="passed">Someone left the game, so their clues are now yours. You also have ${esc(listOf(passed).replace(/^The /,'the '))}.</p>`:''}
      <section class="now"><h2>${esc(names[n-1])}</h2>${v.notebooks.map(b=>`<div class="clue"><div class="kick">${esc(b.who)}</div><div>${b.notes[n-1]}</div></div>`).join('')}</section>
      ${n>1?`<h3>Earlier clues</h3>${names.slice(0,n-1).map((t,i)=>`<details><summary>${esc(t)}</summary>${v.notebooks.map(b=>`<div><b>${esc(b.who)}.</b> ${b.notes[i]}</div>`).join('')}</details>`).join('')}`:''}
      ${n<names.length?'<p class="small">The next clue appears here when your team opens this lock.</p>':''}`);
-    if(was){window.scrollTo(0,0);if(n>1&&!JSON.parse(was).paused)toast('New clue.')}
+    if(was){window.scrollTo(0,0);if(fresh.length)toast('You have more clues.');else if(n>1&&!JSON.parse(was).paused)toast('New clue.')}
   };
   const look=async first=>{
-    try{const v=await tableCall('look',me);if(v.gone){if(phone||first)ask(phone?'Your seat was given up on the big screen.':'')}else show(v)}
+    try{const v=await tableCall('look',me);if(v.gone){if(phone||first)ask(phone?'You were taken out of this game on the big screen.':'')}else show(v)}
     catch(e){if(e.message==='unknown'){if(phone||first)ask(WHY.unknown)}else if(first){ask('');$('#msg').textContent='Could not reach the game. Trying again…'}}
   };
   page('<h1>Joining…</h1>');look(true);
