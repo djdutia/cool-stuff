@@ -20,6 +20,8 @@ js/whodunnit.js          Game engine
 css/whodunnit.css        Game styling (always dark, separate from style.css)
 data/whodunnit.js        The eight cases, base64-encoded JSON
 api/whodunnit.py         Play log: a Vercel function backed by Redis
+api/logbook.py           Shared logbook
+api/table.py             The Night Train: who has joined, and each phone's clues
 scripts/whodunnit_stats.py  Prints the play stats, run locally
 scripts/whodunnit_local.py  Runs the site locally with a test play log
 ```
@@ -46,7 +48,7 @@ and edit `title`, `category`, `note`, and optionally `url`.
 Each game sends an anonymous snapshot to `/api/whodunnit` when it starts, on
 every hint and solved lock, when it ends, and once a minute in between. A game
 that goes quiet for 10 minutes without ending counts as "left partway". Team
-names, players, notes and photos stay in the player's browser.
+names, players and notes are not part of the play log.
 
 The log can't be read from the website. To set it up:
 
@@ -63,6 +65,17 @@ python3 scripts/whodunnit_stats.py
 ```
 
 Options: `--days 7`, `--case rangmahal`, `--csv games.csv`.
+
+The logbook is separate and public: `api/logbook.py` stores the team and player
+names that people choose to sign, and shows them to every visitor. Only the
+browser that signed an entry can delete it from the page. To remove any other,
+delete its field from `whodunnit:logbook` in Upstash's data browser.
+
+The Night Train, the Closed File and the Mother Dough live in
+`data/whodunnit-more.js`. The Night Train's private clues live only in
+`api/table.py`. Players scan a QR code on the big screen (drawn by `js/qr.js`),
+and that function gives each phone its own clues, one lock at a time. A table
+deletes itself after a day.
 
 To try the games and the log without touching the live site, run
 `python3 scripts/whodunnit_local.py`, play at http://localhost:8791/whodunnit,

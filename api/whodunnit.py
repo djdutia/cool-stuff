@@ -17,7 +17,8 @@ from urllib.parse import urlparse
 KEY = "whodunnit:plays"
 MAX_BODY = 4096
 DAY_MS = 24 * 60 * 60 * 1000
-STATUSES = ("playing", "solved", "quit", "switched")
+STATUSES = ("playing", "solved", "failed", "quit", "switched")
+KINDS = ("locks", "split", "leads", "ask")
 
 
 class NotConfigured(Exception):
@@ -57,7 +58,13 @@ def clean(p):
     detail = p.get("detail")
     if not isinstance(detail, list) or len(detail) > 10:
         raise ValueError("bad detail")
+    # Games cached from before there were kinds send neither of these.
+    kind, path = p.get("kind", "locks"), p.get("path", [])
+    if kind not in KINDS or not isinstance(path, list) or len(path) > 30:
+        raise ValueError("bad kind or path")
     return {
+        "kind": kind,
+        "path": [match(x, r"[a-z0-9]{1,12}") for x in path],
         "id": match(p.get("id"), r"[0-9a-f]{32}"),
         "browser": match(p.get("browser"), r"[0-9a-f]{32}"),
         "seq": number(p.get("seq"), 10**6),
